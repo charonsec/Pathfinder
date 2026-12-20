@@ -23,10 +23,17 @@ build/
 .DS_Store
 Thumbs.db
 
-# Data
+# Data / artifacts
 *.csv
 *.log
 dump.rdb
+
+# Final results artifacts (committed for reviewers)
+!ablation_combined_fixed.csv
+!ablation_test_contract_level.csv
+!per_contract_results.csv
+!baseline_slither_test.csv
+!slither_baseline_results.csv
 
 # Contract data (large, third-party ScBench dataset - baked into the image via Dockerfile instead)
 contract data/
