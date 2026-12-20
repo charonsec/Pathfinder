@@ -52,19 +52,71 @@ def _detect_pragma(sol_file: str) -> str | None:
 def _resolve_solc_path(pragma_expr: str | None) -> str | None:
     if not pragma_expr:
         return None
-    # Use solc-select to find the best matching version
+
+    def parse_v(v):
+        return tuple(int(p) for p in v.split("."))
+
+    def pragma_range(expr):
+        """Parse a solidity pragma expression into
+        (required, upper_exclusive, exact).
+        required/upper may be None when the bound is unbounded.
+        exact is set for a bare version pin with no range operator."""
+        expr = expr.strip().lower()
+        m = re.search(r"(\d+)\.(\d+)\.(\d+)", expr)
+        if not m:
+            return None, None, None
+        v = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        if "^" in expr:
+            # Caret range: >= v, upper bound bumps the minor for 0.x,
+            # the major otherwise.
+            upper = (0, v[1] + 1, 0) if v[0] == 0 else (v[0] + 1, 0, 0)
+            return v, upper, None
+        if "~" in expr:
+            return v, (v[0], v[1] + 1, 0), None
+        if ">=" in expr:
+            return v, None, None
+        if "<=" in expr:
+            return None, v, None
+        if "<" in expr:
+            return None, v, None
+        if ">" in expr:
+            return v, None, None
+        # Exact version
+        return v, v, v
+
     try:
         result = subprocess.run(
-            ["solc-select", "list", "--installed"],
+            ["solc-select", "versions"],
             capture_output=True, text=True, timeout=10
         )
-        if result.returncode == 0:
-            installed = result.stdout.strip().split()
-            # Filter by pragma (simplified: use highest installed)
-            if installed:
-                return str(_solc_binary(installed[-1]))
+        # Keep only real version tokens (the output also contains the
+        # "(current, set by ...)" suffix for the active version)
+        installed = [v for v in result.stdout.split()
+                     if re.fullmatch(r"\d+\.\d+\.\d+", v)]
     except Exception:
-        pass
+        installed = []
+
+    required, upper, exact = pragma_range(pragma_expr)
+
+    if installed:
+        def is_compatible(v):
+            pv = parse_v(v)
+            if exact is not None:
+                return pv == exact
+            if required is not None and pv < required:
+                return False
+            if upper is not None and pv >= upper:
+                return False
+            return True
+
+        compatible = [v for v in installed if is_compatible(v)]
+        if compatible:
+            compatible.sort(key=parse_v)
+            return str(_solc_binary(compatible[-1]))
+        # Fallback: highest installed
+        installed.sort(key=parse_v)
+        return str(_solc_binary(installed[-1]))
+
     # Fallback: try regex extraction
     versions = re.findall(r"\d+\.\d+\.\d+", pragma_expr)
     if not versions:

@@ -1,0 +1,27 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: pathfinder-redis
+    restart: unless-stopped
+
+  worker:
+    build: .
+    container_name: pathfinder-worker
+    depends_on:
+      - redis
+    environment:
+      PATHFINDER_REDIS_BROKER: redis://redis:6379/0
+      PATHFINDER_REDIS_BACKEND: redis://redis:6379/1
+    command: celery -A pathfinder.celery_app worker --loglevel=info --concurrency=2
+
+  pathfinder:
+    build: .
+    container_name: pathfinder-app
+    depends_on:
+      - redis
+    environment:
+      PATHFINDER_REDIS_BROKER: redis://redis:6379/0
+      PATHFINDER_REDIS_BACKEND: redis://redis:6379/1
+    stdin_open: true
+    tty: true
+    command: bash

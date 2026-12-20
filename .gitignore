@@ -28,8 +28,13 @@ Thumbs.db
 *.log
 dump.rdb
 
-# Contract data (large)
+# Contract data (large, third-party ScBench dataset - baked into the image via Dockerfile instead)
 contract data/
+Solidity/
+sc-developer-study-1/
+
+# Session artifacts / local
+.superpowers/
 
 # Local config
 .env

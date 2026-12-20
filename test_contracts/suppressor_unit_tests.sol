@@ -20,6 +20,7 @@ contract MutexTest {
     
     function guardedWithdraw() external nonReentrant {
         (bool success, ) = msg.sender.call{value: address(this).balance}("");
+        require(success, "Transfer failed");
         // State write AFTER external call - would be reentrancy without mutex
     }
 }
@@ -42,6 +43,7 @@ contract AuthTest {
     
     function guardedWithdraw() external onlyOwner {
         (bool success, ) = msg.sender.call{value: address(this).balance}("");
+        require(success, "Transfer failed");
         // State write AFTER external call - would be reentrancy without auth
     }
 }
@@ -61,6 +63,7 @@ contract InitTest {
     
     function initialize() external initializer {
         (bool success, ) = msg.sender.call{value: address(this).balance}("");
+        require(success, "Transfer failed");
         // State write AFTER external call - would be reentrancy without init guard
     }
 }
@@ -100,6 +103,7 @@ abstract contract BaseGuard {
 contract InheritTest is BaseGuard {
     function guardedWithdraw() external baseLock {
         (bool success, ) = msg.sender.call{value: address(this).balance}("");
+        require(success, "Transfer failed");
         // State write AFTER external call - protected by inherited modifier
     }
 }
@@ -114,6 +118,7 @@ contract VulnerableTest {
     function vulnerableWithdraw() external {
         uint256 amount = balances[msg.sender];
         (bool success, ) = msg.sender.call{value: amount}("");
+        require(success, "Transfer failed");
         // State write AFTER external call - REENTRANCY
         balances[msg.sender] = 0;
     }

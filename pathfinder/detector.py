@@ -48,9 +48,10 @@ class PathFinderDetector(AbstractDetector):
         self.use_xcfg = os.getenv("XCFG", "1") == "1"
         self.z3_timeout_ms = int(os.getenv("Z3_TIMEOUT_MS", "5000"))
 
-        # DEBUG: verify env vars
+        # DEBUG: verify env vars (opt-in via PATHFINDER_DEBUG=1)
         import sys
-        print(f"DEBUG DETECTOR: Z3={os.getenv('Z3')}, MUTEX={os.getenv('PPT_MUTEX')}, AUTH={os.getenv('PPT_AUTH')}, INIT={os.getenv('PPT_INIT')}, CEI={os.getenv('PPT_CEI')}, INHERIT={os.getenv('PPT_INHERIT')}, XCFG={os.getenv('XCFG')}, TIMEOUT={os.getenv('Z3_TIMEOUT_MS')}", file=sys.stderr)
+        if os.getenv("PATHFINDER_DEBUG") == "1":
+            print(f"DEBUG DETECTOR: Z3={os.getenv('Z3')}, MUTEX={os.getenv('PPT_MUTEX')}, AUTH={os.getenv('PPT_AUTH')}, INIT={os.getenv('PPT_INIT')}, CEI={os.getenv('PPT_CEI')}, INHERIT={os.getenv('PPT_INHERIT')}, XCFG={os.getenv('XCFG')}, TIMEOUT={os.getenv('Z3_TIMEOUT_MS')}", file=sys.stderr)
 
         results = []
         # Precompute call graph once
@@ -246,7 +247,7 @@ class PathFinderDetector(AbstractDetector):
             return []
 
         findings = []
-        file_path = contract.source_mapping.filename_absolute if contract else "?"
+        file_path = contract.source_mapping.filename.absolute if contract else "?"
         for (target_contract_name, target_fn_name), kind in edges:
             target_contract = next(
                 (c for c in self.compilation_unit.contracts
@@ -588,7 +589,9 @@ class PathFinderDetector(AbstractDetector):
             for ir in node.all_slithir_operations():
                 # Collect require() calls
                 if isinstance(ir, SolidityCall) and "require" in ir.function.name:
-                    for arg in ir.arguments:
+                    # Only the condition (first arg) is a constraint; the
+                    # revert message string is not.
+                    for arg in ir.arguments[:1]:
                         z3_expr = self._expr_to_z3(arg)
                         if z3_expr is not None:
                             constraints.append(z3_expr)
@@ -617,6 +620,9 @@ class PathFinderDetector(AbstractDetector):
         # Binary comparison
         if isinstance(expr, Binary) and expr.type in self.COMPARISON_OPS:
             return self._binary_to_z3(expr)
+        # String literals (e.g. revert messages) are not constraints
+        if isinstance(getattr(expr, "value", None), str):
+            return None
         # Boolean variable (e.g., a flag)
         if hasattr(expr, "type") and "bool" in str(expr.type).lower():
             name = getattr(expr, "name", None)

@@ -1,0 +1,19 @@
+.git
+.venv
+**/__pycache__
+**/*.pyc
+.superpowers
+slither_pathfinder.egg-info
+contract data/
+sc-developer-study-1/.git
+sc-developer-study-1/Surveying Smart Contract Developers
+sc-developer-study-1/Empirical Evaluation of Security Analyzers/Solidity
+sc-developer-study-1/Empirical Evaluation of Security Analyzers/Bytecode
+sc-developer-study-1/Empirical Evaluation of Security Analyzers/Etherscan
+ablation_*.csv
+per_contract_results.csv
+slither_baseline_results.csv
+baseline_slither_test.csv
+dump.rdb
+.env
+demo

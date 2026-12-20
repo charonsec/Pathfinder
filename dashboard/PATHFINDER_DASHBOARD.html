@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PATHFINDER — Results Dashboard</title>
+<style>
+  :root {
+    --bg: #0d1117; --fg: #e6edf3; --muted: #8b949e; --accent: #58a6ff;
+    --green: #3fb950; --yellow: #d29922; --red: #f85149;
+    --card: #161b22; --border: #30363d; --card2: #0d1117;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--fg); padding: 28px; line-height: 1.55; }
+  .container { max-width: 1060px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+  .brand h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: 0.6px; }
+  .brand p { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .pill { font-size: 0.62rem; color: var(--green); border: 1px solid var(--green); border-radius: 999px; padding: 6px 14px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; white-space: nowrap; }
+  .section-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.4px; font-weight: 600; margin: 22px 0 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .section-label .tag { font-size: 0.62rem; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .tile { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 16px 10px; text-align: center; }
+  .tile .v { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.3px; }
+  .tile .k { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; margin-top: 6px; }
+  .g { color: var(--green); } .b { color: var(--accent); } .y { color: var(--yellow); }
+  /* pipeline */
+  .pipeline { display: flex; align-items: stretch; gap: 6px; background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 12px; overflow-x: auto; }
+  .pstep { flex: 1 1 0; min-width: 88px; background: var(--card); border: 2px solid var(--accent); border-radius: 10px; padding: 11px 8px; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+  .pstep .t { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.8px; }
+  .pstep .s { font-size: 0.62rem; color: var(--muted); line-height: 1.35; }
+  .darrow { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.1rem; flex: 0 0 auto; }
+  .pstep.sol { border-color: var(--accent); } .pstep.sol .t { color: var(--accent); }
+  .pstep.sl { border-color: var(--accent); } .pstep.sl .t { color: var(--accent); }
+  .pstep.ppt { border-color: var(--yellow); } .pstep.ppt .t { color: var(--yellow); }
+  .pstep.z3 { border-color: var(--green); } .pstep.z3 .t { color: var(--green); }
+  .pstep.fnd { border-color: var(--red); } .pstep.fnd .t { color: var(--red); }
+  /* table */
+  .tablewrap { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  thead th { background: var(--card); color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-size: 0.62rem; font-weight: 700; text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid #21262d; color: var(--fg); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #161b22; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .row-best td { color: var(--green); font-weight: 700; background: rgba(63,185,80,0.06); }
+  .row-base td { color: var(--red); }
+  .delta { font-size: 0.72rem; font-weight: 700; }
+  .delta.good { color: var(--green); } .delta.bad { color: var(--red); } .delta.neutral { color: var(--muted); } .delta.warn { color: var(--yellow); }
+  .badge { display: inline-block; font-size: 0.6rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; vertical-align: middle; margin-right: 6px; }
+  .badge-best { background: rgba(63,185,80,0.18); color: var(--green); border: 1px solid rgba(63,185,80,0.4); }
+  .badge-worse { background: rgba(210,153,34,0.14); color: var(--yellow); border: 1px solid rgba(210,153,34,0.35); }
+  .badge-base { background: rgba(248,81,73,0.14); color: var(--red); border: 1px solid rgba(248,81,73,0.35); }
+  /* two col */
+  .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .card { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .card h3 { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 10px; font-weight: 700; }
+  .card ul { padding-left: 18px; }
+  .card li { font-size: 0.85rem; margin: 7px 0; padding-left: 2px; }
+  .fn-list div { font-size: 0.82rem; line-height: 1.5; padding: 7px 0; border-bottom: 1px solid #21262d; }
+  .fn-list div:last-child { border-bottom: none; }
+  .fn-list .addr { font-family: "SF Mono", Consolas, monospace; font-size: 0.78rem; color: var(--accent); }
+  .fix { color: var(--green); font-size: 0.72rem; font-weight: 700; }
+  /* cfg */
+  .cfg-frame { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .cfg-note { font-size: 0.7rem; color: var(--yellow); border: 1px solid var(--yellow); border-radius: 8px; padding: 7px 12px; margin-bottom: 14px; background: rgba(210,153,34,0.07); }
+  svg text { font-family: -apple-system, "Segoe UI", sans-serif; }
+  footer { border-top: 1px solid var(--border); margin-top: 26px; padding-top: 14px; display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; font-size: 0.7rem; color: var(--muted); }
+  .flow-note { font-size: 0.68rem; color: var(--muted); margin-top: 8px; }
+  @media (max-width: 760px) {
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .twocol { grid-template-columns: 1fr; }
+    .container { padding: 2px; }
+    body { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="brand">
+      <h1>PATHFINDER</h1>
+      <p>Path-Feasibility-Aware Cross-Contract Reentrancy Detection</p>
+    </div>
+    <div class="pill">Test Set · 62 contracts · ScBench Reentrancy</div>
+  </header>
+
+  <div class="section-label">Headline metrics</div>
+  <div class="tiles">
+    <div class="tile"><div class="v g">0.880</div><div class="k">Contract-level F1</div></div>
+    <div class="tile"><div class="v b">84.6%</div><div class="k">Precision</div></div>
+    <div class="tile"><div class="v b">91.7%</div><div class="k">Recall</div></div>
+    <div class="tile"><div class="v y">76.0%</div><div class="k">Specificity</div></div>
+  </div>
+
+  <div class="section-label">How a contract is analyzed<span class="tag">single-contract analysis · unchanged per config</span></div>
+  <div class="pipeline">
+    <div class="pstep sol"><div class="t">SOLIDITY</div><div class="s">input .sol</div></div>
+    <div class="darrow">→</div>
+    <div class="pstep sl"><div class="t">SLITHER</div><div class="s">CFG &amp; SlithIR</div></div>
+    <div class="darrow">→</div>
+    <div class="pstep ppt"><div class="t">5 PPTs</div><div class="s">mutex · auth · init · CEI · inherit</div></div>
+    <div class="darrow">→</div>
+    <div class="pstep z3"><div class="t">Z3 SMT</div><div class="s">SAT / UNSAT</div></div>
+    <div class="darrow">→</div>
+    <div class="pstep fnd"><div class="t">FINDINGS</div><div class="s">SAT → report<br/>UNSAT → drop</div></div>
+  </div>
+
+  <div class="section-label">Control Flow Graph — VulnerableBank.withdraw<span class="tag">schema of the pattern</span></div>
+  <div class="cfg-frame">
+    <div class="cfg-note">Illustrative schema of the CFG pattern for the vulnerable <code>withdraw</code> function. Not a generated graph from a live Slither run — the real detector's graph export is pending (see caveats).</div>
+    <svg viewBox="0 0 720 190" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:auto;">
+      <rect x="10" y="75" width="70" height="40" rx="8" fill="#161b22" stroke="#58a6ff" stroke-width="2"/>
+      <text x="45" y="99" text-anchor="middle" fill="#58a6ff" font-size="9" font-weight="bold">ENTRY</text>
+      <rect x="105" y="75" width="86" height="40" rx="8" fill="#161b22" stroke="#58a6ff" stroke-width="2"/>
+      <text x="148" y="90" text-anchor="middle" fill="#e6edf3" font-size="8">require(</text>
+      <text x="148" y="101" text-anchor="middle" fill="#e6edf3" font-size="8">amount &gt; 0)</text>
+      <rect x="215" y="75" width="70" height="40" rx="8" fill="#161b22" stroke="#f85149" stroke-width="2"/>
+      <text x="250" y="91" text-anchor="middle" fill="#f85149" font-size="8" font-weight="bold">external</text>
+      <text x="250" y="102" text-anchor="middle" fill="#f85149" font-size="8">call</text>
+      <rect x="315" y="75" width="80" height="40" rx="8" fill="#161b22" stroke="#d29922" stroke-width="2"/>
+      <text x="355" y="90" text-anchor="middle" fill="#d29922" font-size="8">balances[</text>
+      <text x="355" y="101" text-anchor="middle" fill="#d29922" font-size="8">msg.sender] = 0</text>
+      <rect x="430" y="75" width="76" height="40" rx="8" fill="#161b22" stroke="#3fb950" stroke-width="2"/>
+      <text x="468" y="99" text-anchor="middle" fill="#3fb950" font-size="8" font-weight="bold">RETURN</text>
+      <g stroke="#8b949e" stroke-width="2" fill="none">
+        <line x1="80" y1="95" x2="103" y2="95"/>
+        <line x1="191" y1="95" x2="213" y2="95"/>
+        <line x1="285" y1="95" x2="313" y2="95"/>
+        <line x1="395" y1="95" x2="428" y2="95"/>
+      </g>
+      <g fill="#8b949e">
+        <polygon points="103,95 97,90 97,100"/>
+        <polygon points="213,95 207,90 207,100"/>
+        <polygon points="313,95 307,90 307,100"/>
+        <polygon points="428,95 422,90 422,100"/>
+      </g>
+      <path d="M 250 118 Q 250 150 468 150" stroke="#f85149" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+      <text x="355" y="146" text-anchor="middle" fill="#f85149" font-size="7">attacker re-enters here — before state update</text>
+      <rect x="105" y="130" width="86" height="22" rx="5" fill="#161b22" stroke="#8b949e" stroke-width="1"/>
+      <text x="148" y="144" text-anchor="middle" fill="#8b949e" font-size="7">Z3: must-pass for attack to succeed</text>
+      <g font-size="7" fill="#8b949e" letter-spacing="0.5">
+        <rect x="10" y="168" width="10" height="4" fill="#f85149"/><text x="24" y="172">external call (reentrancy point)</text>
+        <rect x="200" y="168" width="10" height="4" fill="#d29922"/><text x="214" y="172">state write (after call)</text>
+        <rect x="370" y="168" width="10" height="4" fill="#3fb950"/><text x="384" y="172">function exit</text>
+      </g>
+    </svg>
+    <p class="flow-note">The vulnerable pattern: <code>require(amount &gt; 0)</code> → external <code>call</code> → <code>balances[msg.sender] = 0</code>. The attacker's re-entry (dashed arrow) runs before the state is updated — that is the reentrancy the detector flags.</p>
+  </div>
+
+  <div class="section-label">Per-config comparison — contract-level (62 contracts)<span class="tag">36 vulnerable · 26 non-vulnerable</span></div>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>Config</th><th class="num">TP</th><th class="num">FP</th><th class="num">FN</th><th class="num">F1</th><th class="num">Δ vs full</th></tr>
+      </thead>
+      <tbody>
+        <tr class="row-best"><td><span class="badge badge-best">best</span>full (all PPTs)</td><td class="num">33</td><td class="num">6</td><td class="num">3</td><td class="num"><strong>0.880</strong></td><td class="num"><span class="delta neutral">—</span></td></tr>
+        <tr><td>full_no_cei</td><td class="num">33</td><td class="num">6</td><td class="num">3</td><td class="num">0.880</td><td class="num"><span class="delta neutral">—</span></td></tr>
+        <tr><td>full_no_inherit</td><td class="num">33</td><td class="num">6</td><td class="num">3</td><td class="num">0.880</td><td class="num"><span class="delta neutral">—</span></td></tr>
+        <tr><td>z3_ppt</td><td class="num">33</td><td class="num">6</td><td class="num">3</td><td class="num">0.880</td><td class="num"><span class="delta neutral">—</span></td></tr>
+        <tr><td>full_no_mutex</td><td class="num">33</td><td class="num">6</td><td class="num">3</td><td class="num">0.880</td><td class="num"><span class="delta neutral">—</span></td></tr>
+        <tr><td><span class="badge badge-worse">worse</span>full_no_auth</td><td class="num">33</td><td class="num">7</td><td class="num">3</td><td class="num">0.868</td><td class="num"><span class="delta warn">−0.012</span></td></tr>
+        <tr><td><span class="badge badge-worse">worse</span>z3_only</td><td class="num">33</td><td class="num">8</td><td class="num">3</td><td class="num">0.857</td><td class="num"><span class="delta warn">−0.023</span></td></tr>
+        <tr class="row-base"><td><span class="badge badge-base">baseline</span>Slither (reentrancy, default)</td><td class="num">0</td><td class="num">0</td><td class="num">36</td><td class="num">0.000</td><td class="num"><span class="delta bad">−0.880</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-label">Key findings &amp; false negatives</div>
+  <div class="twocol">
+    <div class="card">
+      <h3>Key findings</h3>
+      <ul>
+        <li>PPTs suppress <strong>67 FPs</strong> (z3_only: 80 → full: 13, finding-level) with no change to TP/FN.</li>
+        <li>Only <strong>AUTH</strong> (authorization) suppressor hurts — adding 1 FP (−0.012 F1) instead of suppressing one.</li>
+        <li>Mutex / CEI / Inherit / Init suppressors show <strong>zero unique contribution</strong> on ScBench.</li>
+        <li>Cross-contract analysis: <strong>0 findings</strong> on this dataset.</li>
+        <li>Z3 abstain rate: <strong>0%</strong> — no UNKNOWN results.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>3 false negatives — all configs</h3>
+      <div class="fn-list">
+        <div><span class="addr">0x0fb6ef1d…</span> · SafeBank · solc 0.6.0 — CEI-like pattern, log call after external call</div>
+        <div><span class="addr">0x4c67b3db…</span> · ArbitraryCaller · solc 0.5.16 — cross-contract proxy pattern</div>
+        <div><span class="addr">0xb5766f61…</span> · BountyHunt — modifier check after call (<span class="fix">now fixed</span>)</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>PATHFINDER · ScBench Reentrancy subset — 95 vuln + 90 non-vuln · dev/test split seed=42 (123 dev / 62 test)</span>
+    <span>Contract-level metrics are primary; finding-level retracted · Results: <code>RESULTS_SUMMARY.md</code></span>
+  </footer>
+
+</div>
+</body>
+</html>

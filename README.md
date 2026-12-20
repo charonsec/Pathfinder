@@ -58,11 +58,13 @@ This project implements a reentrancy detector that goes beyond syntactic pattern
   - **Mutex**: `nonReentrant` modifiers, manual lock patterns, inherited guards
   - **Authorization**: `onlyOwner`, `onlyRole`, inline `msg.sender` checks
   - **Initialization**: `initializer`, `onlyInitializing` modifiers
-  - **CEI**: Checks-effects-interactions pattern (state zeroed/checked before call)
+  - **CEI**: same state variable written before the call (a mere comparison does not count as CEI)
   - **Inherited**: Nested modifier guards
 - **Cross-Contract Analysis**: Builds call graph across contracts in compilation unit, analyzes callbacks via `receive`/`fallback`
-- **Solc Auto-Switching**: Automatically installs/uses correct solc version per contract
+- **Per-Contract Solc Auto-Selection**: parses the `pragma solidity` expression and picks the highest installed compiler satisfying it (exact pins, caret ranges, `>=`/`<=`/`~` ranges)
 - **Ablation Infrastructure**: 8-config matrix dispatched via Celery for parallel evaluation
+- **Polished Demo**: `demo.sh` prints a colored banner, config table, resolved solc and a findings table
+- **Docker**: `docker compose` brings up Redis + Celery worker + an interactive shell with everything baked in
 
 ---
 
@@ -90,12 +92,35 @@ redis-server --port 6379
 ## Quick Test
 
 ```bash
-# Run detector on test contract (all protections OFF, Z3 ON)
+./demo.sh                          # polished (colored) run on the synthetic test contract
+./demo.sh test_contracts/intra_suppressor_tests.sol
+./demo.sh "Solidity/Reentrancy*1*0x01f8c4e3fa3edeb29e514cba738d87ce8c091d3f.sol"
+```
+
+**Expected**: Flags `TP_Vulnerable.withdraw` (and protected patterns suppressed); UnsafeButImpossibleBank is UNSAT (contradictory constraints rejected); Pool is SAT for single- and cross-contract analysis.
+
+```bash
+# Raw slither (all protections OFF, Z3 ON)
 Z3=1 PPT_MUTEX=0 PPT_AUTH=0 PPT_INIT=0 PPT_CEI=0 PPT_INHERIT=0 XCFG=0 \
 slither test_contracts/intra_suppressor_tests.sol --detect pathfinder
 ```
 
-**Expected**: Flags `TP_Vulnerable.withdraw`; suppresses `FP_MutexManual`, `FP_CEIProper`, `FP_AuthInline`, `FP_InitInline`, `FP_InheritLock` when respective suppressors enabled.
+---
+
+## Demo & Docker (presentation)
+
+```bash
+docker compose build       # first time only (~10 min)
+docker compose up -d       # redis + worker + app shell (detached)
+
+# Demo inside the container
+docker compose exec -T pathfinder bash -c './demo.sh'
+
+# Full ablation inside the container (worker service must be up)
+docker compose exec -T pathfinder bash -c './demo_ablation.sh 3'   # 3 contracts × 8 configs
+```
+
+See `DOCKER.md` for the full presentation checklist. The image bakes Slither + Z3 + celery + Redis + solc (0.8.20 / 0.6.0 / 0.5.16) + the Baked dataset so the demo works offline.
 
 ---
 
@@ -241,6 +266,11 @@ Outputs precision/recall/F1/specificity table for all 8 configs (finding-level a
 | `PATHFINDER_REDIS_BACKEND` | `redis://localhost:6379/1` | Celery result backend |
 
 > **Note:** Detector reads **unprefixed** names (`Z3`, `PPT_MUTEX`...). Ablation scripts set `PATHFINDER_` prefix for Celery tasks which strip it before passing to detector.
+
+### Known Issues
+
+- **Test harness env-var mismatch**: `test_suppressors.py` and `test_intra_suppressors.py` set the env vars as `PATHFINDER_Z3`/`PATHFINDER_PPT_*`, but the detector reads the unprefixed `Z3`/`PPT_*`. They therefore always run with the default configs (all suppressors on) and never actually exercise the config matrix. Use the `./demo.sh` flows and the ablation drivers instead; fix the harness before formal use.
+- **Weak-pattern suppressors**: the FP fixtures in `fp_suppressor_tests.sol` (mutex-like, auth-like, CEI-like weak patterns) are intentionally NOT suppressed — the current suppressors only fire on strong, in-unit patterns (manual locks, same-variable CEI, inline checks in the same function). This is by design so the detector does not false-suppress.
 
 ---
 

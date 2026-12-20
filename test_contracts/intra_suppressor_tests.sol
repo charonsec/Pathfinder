@@ -16,6 +16,7 @@ contract FP_MutexManual {
         locked = true;
         // External call
         (bool success, ) = msg.sender.call{value: address(this).balance}("");
+        require(success, "Transfer failed");
         // Release lock after call
         locked = false;
         // State write AFTER call - looks like reentrancy to Slither
@@ -36,6 +37,7 @@ contract FP_CEIProper {
         balances[msg.sender] = 0;
         // External call
         (bool success, ) = msg.sender.call{value: amount}("");
+        require(success, "Transfer failed");
         // State write AFTER call (redundant but pattern is there)
         balances[msg.sender] = 0;
     }
@@ -57,6 +59,7 @@ contract FP_AuthInline {
         require(msg.sender == owner, "Not owner");
         // External call
         (bool success, ) = msg.sender.call{value: address(this).balance}("");
+        require(success, "Transfer failed");
         // State write AFTER call
     }
 }
@@ -77,6 +80,7 @@ contract FP_InitInline {
         require(initialized, "Not initialized");
         // External call
         (bool success, ) = msg.sender.call{value: address(this).balance}("");
+        require(success, "Transfer failed");
         // State write AFTER call
     }
 }
@@ -99,6 +103,7 @@ contract FP_InheritLock is BaseLock {
     function withdraw() external baseLock {
         // External call
         (bool success, ) = msg.sender.call{value: address(this).balance}("");
+        require(success, "Transfer failed");
         // State write AFTER call - protected by inherited modifier
     }
 }
@@ -112,6 +117,7 @@ contract TP_Vulnerable {
     function withdraw() external {
         uint256 amount = vulnBalances[msg.sender];
         (bool success, ) = msg.sender.call{value: amount}("");
+        require(success, "Transfer failed");
         vulnBalances[msg.sender] = 0;  // State write AFTER call - REAL reentrancy
     }
 }

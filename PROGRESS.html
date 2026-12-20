@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PATHFINDER Project Progress</title>
+<style>
+:root { --bg: #0d1117; --fg: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --green: #3fb950; --yellow: #d29922; --red: #f85149; --card: #161b22; --border: #30363d; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; padding: 24px; line-height: 1.6; }
+.container { max-width: 900px; margin: 0 auto; }
+h1 { font-size: 1.75rem; font-weight: 600; margin-bottom: 8px; }
+.subtitle { color: var(--muted); margin-bottom: 32px; }
+.section { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+.section h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.section h2::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.milestone { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.milestone:last-child { border-bottom: none; }
+.milestone-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; }
+.milestone-icon.done { background: var(--green); color: white; }
+.milestone-icon.partial { background: var(--yellow); color: #0d1117; }
+.milestone-icon.pending { background: var(--border); color: var(--muted); }
+.milestone-info { flex: 1; }
+.milestone-title { font-weight: 500; margin-bottom: 4px; }
+.milestone-desc { font-size: 0.875rem; color: var(--muted); }
+.progress-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 16px 0; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--accent)); border-radius: 4px; transition: width 0.5s ease; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
+.stat-card { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+.stat-value { font-size: 1.5rem; font-weight: 600; color: var(--accent); }
+.stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; }
+.badge.done { background: rgba(63, 185, 80, 0.2); color: var(--green); }
+.badge.partial { background: rgba(210, 153, 34, 0.2); color: var(--yellow); }
+.badge.pending { background: var(--border); color: var(--muted); }
+.phase { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+.phase-title { font-size: 0.875rem; font-weight: 600; color: var(--muted); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+.checklist { list-style: none; }
+.checklist li { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 0.9rem; }
+.checklist li::before { content: "✓"; color: var(--green); font-weight: bold; width: 16px; }
+.checklist li.pending::before { content: "○"; color: var(--muted); }
+.checklist li.partial::before { content: "◐"; color: var(--yellow); }
+footer { margin-top: 32px; text-align: center; color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>PATHFINDER Research Project Progress</h1>
+<p class="subtitle">Path-Feasibility-Aware Cross-Contract Reentrancy Detection with Low False Positives</p>
+
+<div class="section">
+<h2>Overall Progress</h2>
+<div class="progress-bar" id="overall-progress">
+<div class="progress-fill" style="width: 55%"></div>
+</div>
+<p style="color: var(--muted);"><strong>55% Complete</strong> — Semester 1 (Minor) deliverable in progress; Semester 2 (Major) planned</p>
+</div>
+
+<div class="section">
+<h2>Semester 1 Milestones (Minor Project)</h2>
+
+<div class="milestone">
+<div class="milestone-icon done">✓</div>
+<div class="milestone-info">
+<div class="milestone-title">SMT-based Path Feasibility in Slither <span class="badge done">Done</span></div>
+<div class="milestone-desc">Z3 integration with dominance-based constraint collection; SAT/UNSAT/UNKNOWN results</div>
+</div>
+</div>
+
+<div class="milestone">
+<div class="milestone-icon done">✓</div>
+<div class="milestone-info">
+<div class="milestone-title">5 Protection Suppressors Implemented <span class="badge done">Done</span></div>
+<div class="milestone-desc">MUTEX, AUTH, INIT, CEI, INHERIT — all verified on synthetic tests</div>
+</div>
+</div>
+
+<div class="milestone">
+<div class="milestone-icon done">✓</div>
+<div class="milestone-info">
+<div class="milestone-title">Cross-Contract Call Graph <span class="badge done">Done</span></div>
+<div class="milestone-desc">Built from SlithIR; resolves named calls, receive/fallback; 0 findings on ScBench</div>
+</div>
+</div>
+
+<div class="milestone">
+<div class="milestone-icon done">✓</div>
+<div class="milestone-info">
+<div class="milestone-title">Ablation Framework <span class="badge done">Done</span></div>
+<div class="milestone-desc">8 configs, Celery workers, solc auto-switching, structured JSON output</div>
+</div>
+</div>
+
+<div class="milestone">
+<div class="milestone-icon partial">◐</div>
+<div class="milestone-info">
+<div class="milestone-title">Evaluation on ScBench <span class="badge partial">In Progress</span></div>
+<div class="milestone-desc">125-contract dev subset done (95 vuln + 30 non-vuln); need dev/test split + held-out test eval</div>
+</div>
+</div>
+
+<div class="milestone">
+<div class="milestone-icon pending">○</div>
+<div class="milestone-info">
+<div class="milestone-title">Baseline Comparison <span class="badge pending">Pending</span></div>
+<div class="milestone-desc">Slither/Mythril/Securify/Echidna on same test set</div>
+</div>
+</div>
+
+<div class="milestone">
+<div class="milestone-icon pending">○</div>
+<div class="milestone-info">
+<div class="milestone-title">Synopsis/Report Writing <span class="badge pending">Pending</span></div>
+<div class="milestone-desc">Incorporate real results, caveats, convergent citations from 2024-25 SLRs</div>
+</div>
+</div>
+</div>
+
+<div class="section">
+<h2>Key Results (Config Bug Fixed)</h2>
+<div class="stats-grid">
+<div class="stat-card">
+<div class="stat-value">0.844</div>
+<div class="stat-label">Best F1 (full_no_auth)</div>
+</div>
+<div class="stat-card">
+<div class="stat-value">0.793</div>
+<div class="stat-label">F1 (full, all PPTs)</div>
+</div>
+<div class="stat-card">
+<div class="stat-value">196</div>
+<div class="stat-label">FPs Suppressed by PPTs</div>
+</div>
+<div class="stat-card">
+<div class="stat-value">127</div>
+<div class="stat-label">TPs Lost by PPTs</div>
+</div>
+<div class="stat-card">
+<div class="stat-value">1/5</div>
+<div class="stat-label">Suppressors That Fire</div>
+</div>
+<div class="stat-card">
+<div class="stat-value">3</div>
+<div class="stat-label">FNs (All Configs)</div>
+</div>
+</div>
+<p style="margin-top: 12px; color: var(--muted); font-size: 0.875rem;">
+Previous claim (F1=0.925) was <strong>invalid</strong> — config bug made all runs use suppressors. Real results documented in <code>RESULTS_SUMMARY.md</code>.
+</p>
+</div>
+
+<div class="section">
+<h2>Semester 2 Roadmap (Major Project)</h2>
+<div class="phase">
+<div class="phase-title">Generalization & Scale</div>
+<ul class="checklist">
+<li>Extend to other vuln classes (timestamp dep, unchecked ret, access control)</li>
+<li class="pending">Large-scale eval on Clairvoyance (17,770) / ReEP DB1 (230K)</li>
+<li class="pending">Proxy/upgradeable contract storage collision detection (G5)</li>
+</ul>
+</div>
+<div class="phase">
+<div class="phase-title">Explainability & Usability</div>
+<ul class="checklist">
+<li>Counterexample-guided explanations (Z3 models → human-readable)</li>
+<li class="pending">Web UI: annotated source, CFG, call graph, constraint view</li>
+<li class="pending">SARIF export for CI/CD integration</li>
+</ul>
+</div>
+<div class="phase">
+<div class="phase-title">Publication Targets</div>
+<ul class="checklist">
+<li class="pending">ASE 2025 / ICSE 2026 / ISSTA 2026 / FSE 2026 / NDSS 2026</li>
+<li class="pending">Artifact evaluation badge (Docker + replication package)</li>
+</ul>
+</div>
+</div>
+
+<div class="section">
+<h2>Immediate Next Steps</h2>
+<ul class="checklist">
+<li>Dev/test split (1000 → train/test), freeze config on dev, evaluate on test</li>
+<li class="partial">Contract-level metrics (current: finding-level inflates TP/FP 10.7x)</li>
+<li class="partial">Error analysis on 3 FNs — which contracts, why missed</li>
+<li class="pending">Run Slither/Mythril/Securify baselines on test set</li>
+<li class="pending">Update synopsis with real results + convergent citations</li>
+<li class="pending">Docker artifact + GitHub release for reproducibility</li>
+</ul>
+</div>
+
+<footer>
+Last updated: November 22, 2026 • Repo: <a href="https://github.com/charonsec/Pathfinder" style="color: var(--accent);">github.com/charonsec/Pathfinder</a> • Commit: c71e262
+</footer>
+</div>
+</body>
+</html>

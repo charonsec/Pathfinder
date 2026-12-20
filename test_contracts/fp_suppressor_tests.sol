@@ -18,6 +18,7 @@ contract FP_MutexLike {
     function withdraw() external {
         // External call
         (bool success, ) = msg.sender.call{value: address(this).balance}("");
+        require(success, "Transfer failed");
         // State write AFTER call - looks like reentrancy to Slither
         // But there's a flag check that acts like a weak mutex
         if (flag) {
@@ -44,6 +45,7 @@ contract FP_AuthLike {
     function withdraw() external {
         // External call
         (bool success, ) = msg.sender.call{value: address(this).balance}("");
+        require(success, "Transfer failed");
         // State write AFTER call
         // There's an admin check but it's not a proper modifier
         if (msg.sender == admin) {
@@ -66,6 +68,7 @@ contract FP_InitLike {
     function withdraw() external {
         // External call
         (bool success, ) = msg.sender.call{value: address(this).balance}("");
+        require(success, "Transfer failed");
         // State write AFTER call
         // There's an initialized check but not a proper initializer modifier
         if (initialized) {
@@ -88,6 +91,7 @@ contract FP_CEILike {
         otherState[msg.sender] = 1;
         // External call
         (bool success, ) = msg.sender.call{value: amount}("");
+        require(success, "Transfer failed");
         // State write AFTER call
         balances[msg.sender] = 0;
     }
@@ -102,6 +106,7 @@ contract TP_Vulnerable {
     function withdraw() external {
         uint256 amount = balances[msg.sender];
         (bool success, ) = msg.sender.call{value: amount}("");
+        require(success, "Transfer failed");
         balances[msg.sender] = 0;  // State write AFTER call - REAL reentrancy
     }
 }
